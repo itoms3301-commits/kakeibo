@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#F6F4EF">
+<title>家計簿</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@700;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+:root {
+  --paper: #F6F4EF;      /* 和紙 */
+  --card: #FFFFFF;
+  --ink: #24252A;        /* 墨 */
+  --ai: #33518A;         /* 藍 */
+  --shu: #D8442E;        /* 朱 */
+  --muted: #8B8A85;
+  --line: #E4E1D8;
+  --ok: #2E7D4F;
+  --sans: 'Zen Kaku Gothic New', sans-serif;
+  --mono: 'IBM Plex Mono', monospace;
+  --mincho: 'Shippori Mincho', serif;
+  --safe-b: env(safe-area-inset-bottom, 0px);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+html, body { height: 100%; }
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  max-width: 480px;
+  margin: 0 auto;
+  overscroll-behavior-y: none;
+}
+
+button { font-family: var(--sans); cursor: pointer; border: none; background: none; color: inherit; }
+input, select, textarea { font-family: var(--sans); color: var(--ink); }
+
+/* ---------- Header ---------- */
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 20px 10px;
+}
+
+header h1 {
+  font-family: var(--mincho);
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: 0.35em;
+}
+
+.gear-btn {
+  width: 40px; height: 40px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 50%;
+  font-size: 18px;
+  color: var(--muted);
+}
+.gear-btn:active { background: var(--line); }
+
+/* ---------- Setup banner ---------- */
+.setup-banner {
+  display: none;
+  margin: 0 20px 12px;
+  background: #FFF6E8;
+  border: 1px solid #EAD9B8;
+  border-radius: 10px;
+  padding: 12px 14px;
+  font-size: 13px;
+  line-height: 1.6;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.setup-banner.show { display: flex; }
+.setup-banner button {
+  background: var(--ink); color: #fff;
+  border-radius: 8px; padding: 8px 14px;
+  font-size: 13px; font-weight: 700; flex-shrink: 0;
+}
+
+/* ---------- Summary ---------- */
+.summary {
+  margin: 4px 20px 16px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.sum-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+
+.sum-card .lbl {
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 0.1em;
+  margin-bottom: 4px;
+}
+
+.sum-card .val {
+  font-family: var(--mono);
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.sum-card .val small { font-size: 13px; color: var(--muted); margin-right: 2px; font-weight: 400; }
+
+/* ---------- Action buttons ---------- */
+.actions {
+  margin: 0 20px 22px;
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 10px;
+}
+
+.act-scan {
+  background: var(--ink);
+  color: #fff;
+  border-radius: 14px;
+  padding: 18px 16px;
+  font-size: 16px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: transform .1s;
+}
+
+.act-manual {
+  background: var(--card);
+  border: 1.5px solid var(--ink);
+  border-radius: 14px;
+  padding: 18px 12px;
+  font-size: 15px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: transform .1s;
+}
+
+.act-scan:active, .act-manual:active { transform: scale(0.97); }
+
+/* ---------- History (receipt strip) ---------- */
+.history-wrap { padding: 0 20px 40px; }
+
+.history-title {
+  font-size: 12px;
+  color: var(--muted);
+  letter-spacing: 0.15em;
+  margin-bottom: 8px;
+  padding-left: 2px;
+}
+
+.receipt {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  padding: 6px 0 0;
+  position: relative;
+  box-shadow: 0 1px 3px rgba(36,37,42,0.05);
+}
+
+/* perforated tear edge */
+.receipt::after {
+  content: '';
+  display: block;
+  height: 10px;
+  background:
+    linear-gradient(-45deg, transparent 70%, var(--card) 71%) 0 0 / 12px 100%,
+    linear-gradient(45deg, transparent 70%, var(--card) 71%) 6px 0 / 12px 100%;
+  margin-bottom: -1px;
+}
+
+.h-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 16px;
+  border-bottom: 1px dashed var(--line);
+  font-size: 14px;
+}
+
+.h-row:last-of-type { border-bottom: none; }
+
+.h-row .emoji { font-size: 17px; flex-shrink: 0; }
+
+.h-row .meta { flex: 1; min-width: 0; }
+.h-row .cat { font-weight: 500; }
+.h-row .sub {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+.h-row .amt {
+  font-family: var(--mono);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.empty-note {
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+  padding: 26px 16px;
+  line-height: 1.8;
+}
+
+/* ---------- Entry sheet ---------- */
+.sheet {
+  position: fixed;
+  inset: 0;
+  background: var(--paper);
+  max-width: 480px;
+  margin: 0 auto;
+  transform: translateY(100%);
+  transition: transform .28s cubic-bezier(.32,.72,.33,1);
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+}
+
+.sheet.open { transform: translateY(0); }
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet { transition: none; }
+}
+
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px 8px;
+}
+
+.sheet-head .title { font-weight: 700; font-size: 16px; }
+
+.close-btn {
+  font-size: 15px;
+  color: var(--muted);
+  padding: 8px 4px;
+}
+
+.sheet-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 4px 20px 130px;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* scan thumb */
+.scan-thumb {
+  display: none;
+  align-items: center;
+  gap: 10px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 12px;
+  margin-bottom: 14px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.scan-thumb.show { display: flex; }
+.scan-thumb img { width: 40px; height: 40px; object-fit: cover; border-radius: 6px; }
+
+/* amount */
+.amount-block { margin: 6px 0 20px; }
+
+.amount-block label {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 0.12em;
+  margin-bottom: 6px;
+}
+
+.amount-line {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  border-bottom: 2px solid var(--ink);
+  padding-bottom: 6px;
+}
+
+.amount-line .yen { font-family: var(--mono); font-size: 22px; color: var(--muted); }
+
+#amount {
+  font-family: var(--mono);
+  font-size: 38px;
+  font-weight: 600;
+  border: none;
+  background: transparent;
+  width: 100%;
+  outline: none;
+  letter-spacing: -0.01em;
+}
+
+#amount::placeholder { color: var(--line); }
+
+/* date chips */
+.field-block { margin-bottom: 20px; }
+
+.field-block > label {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 0.12em;
+  margin-bottom: 8px;
+}
+
+.date-row { display: flex; gap: 8px; }
+
+.chip {
+  border: 1px solid var(--line);
+  background: var(--card);
+  border-radius: 100px;
+  padding: 9px 16px;
+  font-size: 14px;
+  font-weight: 500;
+  transition: all .12s;
+}
+
+.chip.sel {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+}
+
+#date-input {
+  border: 1px solid var(--line);
+  background: var(--card);
+  border-radius: 100px;
+  padding: 8px 14px;
+  font-size: 14px;
+  font-family: var(--mono);
+  outline: none;
+}
+
+/* category grid */
+.cat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.cat-btn {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 11px 4px 9px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  font-size: 12px;
+  font-weight: 500;
+  transition: all .12s;
+  line-height: 1.2;
+}
+
+.cat-btn .ce { font-size: 19px; }
+
+.cat-btn.sel {
+  border-color: var(--ai);
+  background: #EFF3FA;
+  color: var(--ai);
+  font-weight: 700;
+}
+
+.cat-more {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  font-size: 13px;
+  padding: 10px;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+}
+
+/* memo */
+#memo {
+  width: 100%;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px 14px;
+  font-size: 15px;
+  outline: none;
+  resize: none;
+  height: 64px;
+}
+#memo:focus { border-color: var(--ai); }
+
+/* submit bar */
+.submit-bar {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  padding: 12px 20px calc(14px + var(--safe-b));
+  background: linear-gradient(transparent, var(--paper) 30%);
+}
+
+.submit-btn {
+  width: 100%;
+  background: var(--shu);
+  color: #fff;
+  border-radius: 14px;
+  padding: 17px;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  transition: transform .1s, opacity .2s;
+  box-shadow: 0 4px 14px rgba(216,68,46,0.3);
+}
+
+.submit-btn:disabled { opacity: 0.35; box-shadow: none; }
+.submit-btn:not(:disabled):active { transform: scale(0.98); }
+
+.submit-btn .s-amt { font-family: var(--mono); font-weight: 600; }
+
+/* ---------- Scanning overlay ---------- */
+.scan-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(36,37,42,0.92);
+  z-index: 80;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  color: #fff;
+}
+.scan-overlay.show { display: flex; }
+
+.scan-overlay img {
+  width: 130px;
+  max-height: 180px;
+  object-fit: cover;
+  border-radius: 8px;
+  opacity: 0.9;
+}
+
+.scan-pulse {
+  font-size: 14px;
+  letter-spacing: 0.1em;
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes pulse { 50% { opacity: 0.4; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .scan-pulse { animation: none; }
+}
+
+/* ---------- Hanko stamp ---------- */
+.stamp-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.stamp-overlay.show { display: flex; }
+
+.hanko {
+  width: 110px; height: 110px;
+  border: 4px solid var(--shu);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--mincho);
+  font-size: 30px;
+  font-weight: 800;
+  color: var(--shu);
+  letter-spacing: 0.1em;
+  background: rgba(255,255,255,0.92);
+  transform: scale(2.2) rotate(-14deg);
+  opacity: 0;
+  animation: stamp .45s cubic-bezier(.2,1.6,.4,1) forwards;
+  writing-mode: vertical-rl;
+}
+
+@keyframes stamp {
+  60% { transform: scale(0.94) rotate(-8deg); opacity: 1; }
+  100% { transform: scale(1) rotate(-8deg); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hanko { animation: none; transform: rotate(-8deg); opacity: 1; }
+}
+
+/* ---------- Settings modal ---------- */
+.modal-bg {
+  position: fixed;
+  inset: 0;
+  background: rgba(36,37,42,0.45);
+  z-index: 60;
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+}
+.modal-bg.show { display: flex; }
+
+.modal {
+  background: var(--paper);
+  border-radius: 18px 18px 0 0;
+  padding: 20px 20px calc(28px + var(--safe-b));
+  width: 100%;
+  max-width: 480px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.modal h2 { font-size: 16px; font-weight: 700; }
+
+.modal .f label {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 0.1em;
+  margin-bottom: 6px;
+}
+
+.modal .f input {
+  width: 100%;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px 14px;
+  font-size: 14px;
+  font-family: var(--mono);
+  outline: none;
+}
+.modal .f input:focus { border-color: var(--ai); }
+
+.modal .f .hint { font-size: 11px; color: var(--muted); margin-top: 5px; line-height: 1.6; }
+
+.modal-save {
+  background: var(--ink);
+  color: #fff;
+  border-radius: 12px;
+  padding: 15px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+/* toast */
+.toast {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-70px);
+  background: var(--ink);
+  color: #fff;
+  border-radius: 100px;
+  padding: 11px 20px;
+  font-size: 13px;
+  z-index: 100;
+  transition: transform .3s cubic-bezier(.34,1.4,.64,1);
+  white-space: nowrap;
+  max-width: 90vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+.toast.err { background: var(--shu); }
+
+#file-input { display: none; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>家計簿</h1>
+  <button class="gear-btn" onclick="openSettings()" aria-label="設定">⚙︎</button>
+</header>
+
+<div class="setup-banner" id="setup-banner">
+  <span>はじめに接続設定をしましょう</span>
+  <button onclick="openSettings()">設定する</button>
+</div>
+
+<div class="summary">
+  <div class="sum-card">
+    <div class="lbl">今日</div>
+    <div class="val"><small>¥</small><span id="sum-today">0</span></div>
+  </div>
+  <div class="sum-card">
+    <div class="lbl">今月</div>
+    <div class="val"><small>¥</small><span id="sum-month">0</span></div>
+  </div>
+</div>
+
+<div class="actions">
+  <button class="act-scan" onclick="document.getElementById('file-input').click()">
+    📷 レシートを読み取る
+  </button>
+  <button class="act-manual" onclick="openEntry('manual')">
+    ✎ 手入力
+  </button>
+</div>
+
+<input type="file" id="file-input" accept="image/*" capture="environment" onchange="handlePhoto(event)">
+
+<div class="history-wrap">
+  <div class="history-title">最近の記録</div>
+  <div class="receipt">
+    <div id="history-list"></div>
+  </div>
+</div>
+
+<!-- Entry sheet -->
+<div class="sheet" id="sheet">
+  <div class="sheet-head">
+    <button class="close-btn" onclick="closeEntry()">← 戻る</button>
+    <span class="title" id="sheet-title">手入力</span>
+    <span style="width:52px"></span>
+  </div>
+  <div class="sheet-body">
+    <div class="scan-thumb" id="scan-thumb">
+      <img id="scan-thumb-img" alt="">
+      <span>読み取り結果を確認して、必要なら修正してください</span>
+    </div>
+
+    <div class="amount-block">
+      <label>金額</label>
+      <div class="amount-line">
+        <span class="yen">¥</span>
+        <input id="amount" type="text" inputmode="numeric" placeholder="0" autocomplete="off">
+      </div>
+    </div>
+
+    <div class="field-block">
+      <label>日付</label>
+      <div class="date-row">
+        <button class="chip sel" id="chip-today" onclick="setDateChip('today')">今日</button>
+        <button class="chip" id="chip-yest" onclick="setDateChip('yest')">昨日</button>
+        <input type="date" id="date-input" onchange="setDateChip('custom')">
+      </div>
+    </div>
+
+    <div class="field-block">
+      <label>カテゴリー</label>
+      <div class="cat-grid" id="cat-grid"></div>
+    </div>
+
+    <div class="field-block">
+      <label>備考（任意）</label>
+      <textarea id="memo" placeholder="店名やひとことメモ"></textarea>
+    </div>
+  </div>
+
+  <div class="submit-bar">
+    <button class="submit-btn" id="submit-btn" disabled onclick="submitEntry()">
+      記帳する <span class="s-amt" id="submit-amt"></span>
+    </button>
+  </div>
+</div>
+
+<!-- Scan overlay -->
+<div class="scan-overlay" id="scan-overlay">
+  <img id="scan-preview" alt="">
+  <div class="scan-pulse">AIがレシートを読み取っています…</div>
+</div>
+
+<!-- Stamp -->
+<div class="stamp-overlay" id="stamp-overlay">
+  <div class="hanko">記帳</div>
+</div>
+
+<!-- Settings -->
+<div class="modal-bg" id="settings-modal" onclick="if(event.target===this)closeSettings()">
+  <div class="modal">
+    <h2>接続設定</h2>
+    <div class="f">
+      <label>GOOGLE APPS SCRIPT URL</label>
+      <input type="url" id="set-gas" placeholder="https://script.google.com/macros/s/.../exec">
+      <div class="hint">スプレッドシートへの送信先。GASをウェブアプリとしてデプロイしたURLを貼り付けます。</div>
+    </div>
+    <div class="f">
+      <label>ANTHROPIC API KEY</label>
+      <input type="password" id="set-key" placeholder="sk-ant-...">
+      <div class="hint">レシートのAI読み取りに使用。手入力だけなら未設定でも使えます。</div>
+    </div>
+    <button class="modal-save" onclick="saveSettings()">保存する</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ============ data ============
+const CATS = [
+  ['食費','🍚'],['交通費','🚃'],['交際費','🍻'],
+  ['消耗品','🧻'],['イベント','🎪'],['セミナー代','🎓'],
+  ['出会い場','🍸'],['一対一','☕'],['本','📚'],
+  ['美容','💇'],['宿泊費','🏨'],['チームワーク','🤝'],
+  ['家賃','🏠'],['通信費','📶'],['水道・光熱費','💡'],
+  ['保険料','🛡️'],['自己投資(貯金)','📈'],['貯金','🐷'],
+  ['雑費','📦'],
+];
+const AI_CATS = ['食費','交通費','消耗品','交際費','本','美容','宿泊費','水道・光熱費','通信費','雑費'];
+
+const store = {
+  get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
+  set: (k, v) => localStorage.setItem(k, JSON.stringify(v)),
+};
+
+let selectedCat = null;
+let entryDate = null;
+let catsExpanded = false;
+let sending = false;
+
+const $ = id => document.getElementById(id);
+const todayStr = () => new Date().toLocaleDateString('sv-SE');
+const yestStr = () => { const d = new Date(); d.setDate(d.getDate()-1); return d.toLocaleDateString('sv-SE'); };
+const fmt = n => Number(n||0).toLocaleString('ja-JP');
+
+// ============ init ============
+function init() {
+  if (!localStorage.getItem('gasUrl')) $('setup-banner').classList.add('show');
+  renderSummary();
+  renderHistory();
+}
+
+// ============ summary & history ============
+function renderSummary() {
+  const h = store.get('history', []);
+  const t = todayStr();
+  const m = t.slice(0, 7);
+  const sumT = h.filter(e => e.date === t).reduce((s,e) => s + Number(e.amount), 0);
+  const sumM = h.filter(e => e.date.slice(0,7) === m).reduce((s,e) => s + Number(e.amount), 0);
+  $('sum-today').textContent = fmt(sumT);
+  $('sum-month').textContent = fmt(sumM);
+}
+
+function renderHistory() {
+  const h = store.get('history', []).slice(0, 8);
+  const el = $('history-list');
+  if (!h.length) {
+    el.innerHTML = '<div class="empty-note">まだ記録がありません。<br>レシートを撮るか、手入力から始めましょう。</div>';
+    return;
+  }
+  el.innerHTML = h.map(e => {
+    const emoji = (CATS.find(c => c[0] === e.category) || ['','📝'])[1];
+    const d = e.date.slice(5).replace('-','/');
+    return `<div class="h-row">
+      <span class="emoji">${emoji}</span>
+      <span class="meta">
+        <div class="cat">${e.category}</div>
+        <div class="sub">${d}${e.memo ? '・' + escapeHtml(e.memo) : ''}</div>
+      </span>
+      <span class="amt">¥${fmt(e.amount)}</span>
+    </div>`;
+  }).join('');
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+// ============ category grid ============
+function renderCats() {
+  const usage = store.get('catUsage', {});
+  const sorted = [...CATS].sort((a,b) => (usage[b[0]]||0) - (usage[a[0]]||0));
+  const shown = catsExpanded ? sorted : sorted.slice(0, 6);
+  const grid = $('cat-grid');
+  grid.innerHTML = shown.map(([name, emoji]) =>
+    `<button class="cat-btn ${selectedCat===name?'sel':''}" onclick="pickCat('${name.replace(/'/g,"\\'")}')">
+      <span class="ce">${emoji}</span><span>${name}</span>
+    </button>`
+  ).join('') + (catsExpanded ? '' : `<button class="cat-more" onclick="expandCats()">すべてのカテゴリーを表示（${CATS.length}）</button>`);
+}
+
+function pickCat(name) {
+  selectedCat = name;
+  renderCats();
+  validate();
+}
+
+function expandCats() { catsExpanded = true; renderCats(); }
+
+// ============ entry sheet ============
+function openEntry(mode, prefill) {
+  catsExpanded = false;
+  selectedCat = prefill?.category && CATS.some(c => c[0] === prefill.category) ? prefill.category : null;
+  $('amount').value = prefill?.amount || '';
+  $('memo').value = prefill?.memo || '';
+  entryDate = prefill?.date || todayStr();
+  syncDateChips();
+  $('sheet-title').textContent = mode === 'scan' ? '読み取り結果' : '手入力';
+  $('scan-thumb').classList.toggle('show', mode === 'scan');
+  renderCats();
+  validate();
+  $('sheet').classList.add('open');
+  if (mode === 'manual') setTimeout(() => $('amount').focus(), 320);
+}
+
+function closeEntry() {
+  $('sheet').classList.remove('open');
+  $('file-input').value = '';
+}
+
+function setDateChip(which) {
+  if (which === 'today') entryDate = todayStr();
+  else if (which === 'yest') entryDate = yestStr();
+  else entryDate = $('date-input').value || todayStr();
+  syncDateChips();
+}
+
+function syncDateChips() {
+  $('chip-today').classList.toggle('sel', entryDate === todayStr());
+  $('chip-yest').classList.toggle('sel', entryDate === yestStr());
+  $('date-input').value = entryDate;
+}
+
+$('amount').addEventListener('input', e => {
+  // digits only, live comma format
+  const raw = e.target.value.replace(/[^\d]/g, '');
+  e.target.value = raw ? Number(raw).toLocaleString('ja-JP') : '';
+  validate();
+});
+
+function amountValue() {
+  return Number(($('amount').value || '').replace(/[^\d]/g, ''));
+}
+
+function validate() {
+  const ok = amountValue() > 0 && !!selectedCat;
+  $('submit-btn').disabled = !ok || sending;
+  $('submit-amt').textContent = amountValue() > 0 ? `¥${fmt(amountValue())}` : '';
+}
+
+// ============ photo → AI scan ============
+function handlePhoto(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  const apiKey = localStorage.getItem('gasApiKey') || localStorage.getItem('apiKey');
+  if (!apiKey) {
+    showToast('AI読み取りにはAPIキーの設定が必要です', true);
+    openSettings();
+    return;
+  }
+
+  const reader = new FileReader();
+  reader.onload = async ev => {
+    const dataUrl = ev.target.result;
+    $('scan-preview').src = dataUrl;
+    $('scan-thumb-img').src = dataUrl;
+    $('scan-overlay').classList.add('show');
+
+    try {
+      const base64 = dataUrl.split(',')[1];
+      const mediaType = (dataUrl.match(/^data:(.*?);/) || [])[1] || 'image/jpeg';
+
+      const res = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': apiKey,
+          'anthropic-version': '2023-06-01',
+          'anthropic-dangerous-direct-browser-access': 'true',
+        },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 500,
+          messages: [{
+            role: 'user',
+            content: [
+              { type: 'image', source: { type: 'base64', media_type: mediaType, data: base64 } },
+              { type: 'text', text:
+`このレシートを読み取り、JSONのみで返答してください。説明・コードブロック不要。
+{"amount": 合計金額の数値, "date": "YYYY-MM-DD"（不明なら "${todayStr()}"）, "category": ${JSON.stringify(AI_CATS)} の中から最適なもの, "memo": "店名を簡潔に"}` }
+            ]
+          }]
+        })
+      });
+
+      if (!res.ok) throw new Error('api');
+      const data = await res.json();
+      const text = (data.content || []).map(b => b.text || '').join('');
+      const parsed = JSON.parse(text.replace(/```json|```/g, '').trim());
+
+      $('scan-overlay').classList.remove('show');
+      openEntry('scan', {
+        amount: parsed.amount ? fmt(parsed.amount) : '',
+        date: /^\d{4}-\d{2}-\d{2}$/.test(parsed.date) ? parsed.date : todayStr(),
+        category: parsed.category,
+        memo: parsed.memo || '',
+      });
+    } catch (err) {
+      $('scan-overlay').classList.remove('show');
+      showToast('読み取れませんでした。もう一度撮るか手入力してください', true);
+      openEntry('manual');
+    }
+  };
+  reader.readAsDataURL(file);
+}
+
+// ============ submit ============
+async function submitEntry() {
+  const gasUrl = localStorage.getItem('gasUrl');
+  if (!gasUrl) { showToast('先にGAS URLを設定してください', true); openSettings(); return; }
+
+  sending = true;
+  validate();
+
+  const entry = {
+    date: entryDate,
+    amount: amountValue(),
+    category: selectedCat,
+    memo: $('memo').value.trim(),
+  };
+
+  try {
+    await fetch(gasUrl, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(entry),
+    });
+
+    // local history + usage counts
+    const h = store.get('history', []);
+    h.unshift(entry);
+    store.set('history', h.slice(0, 100));
+    const usage = store.get('catUsage', {});
+    usage[selectedCat] = (usage[selectedCat] || 0) + 1;
+    store.set('catUsage', usage);
+
+    // hanko!
+    $('stamp-overlay').classList.add('show');
+    if (navigator.vibrate) navigator.vibrate(30);
+    setTimeout(() => {
+      $('stamp-overlay').classList.remove('show');
+      closeEntry();
+      renderSummary();
+      renderHistory();
+    }, 850);
+  } catch (err) {
+    showToast('送信できませんでした。通信環境を確認してください', true);
+  } finally {
+    sending = false;
+    validate();
+  }
+}
+
+// ============ settings ============
+function openSettings() {
+  $('set-gas').value = localStorage.getItem('gasUrl') || '';
+  $('set-key').value = localStorage.getItem('apiKey') || '';
+  $('settings-modal').classList.add('show');
+}
+
+function closeSettings() { $('settings-modal').classList.remove('show'); }
+
+function saveSettings() {
+  const gas = $('set-gas').value.trim();
+  const key = $('set-key').value.trim();
+  if (gas) localStorage.setItem('gasUrl', gas); else localStorage.removeItem('gasUrl');
+  if (key) localStorage.setItem('apiKey', key); else localStorage.removeItem('apiKey');
+  closeSettings();
+  $('setup-banner').classList.toggle('show', !gas);
+  showToast('設定を保存しました');
+}
+
+// ============ toast ============
+function showToast(msg, isErr) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.className = `toast show ${isErr ? 'err' : ''}`;
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+init();
+</script>
+</body>
+</html>
